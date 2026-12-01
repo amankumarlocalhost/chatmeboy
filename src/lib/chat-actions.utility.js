@@ -106,10 +106,26 @@ export async function sendMessage({ conversationId, type = "text", text = "", fi
   return deliver(payload);
 }
 
+/**
+ * Prefer the socket; fall back to REST when the socket isn't connected (e.g.
+ * serverless hosts like Vercel) or times out. Both paths share the same
+ * idempotent server code, so a retry can never create a duplicate.
+ */
+async function viaSocketOrRest(event, payload, rest) {
+  if (getSocket().connected) {
+    try {
+      return await emitAck(event, payload, 8000);
+    } catch (e) {
+      if (e.code !== "TIMEOUT") throw e;
+    }
+  }
+  return rest();
+}
+
 async function deliver(payload) {
   const { conversationId, clientId } = payload;
   try {
-    const msg = await emitAck("message:send", payload, 20000);
+    const msg = await viaSocketOrRest("message:send", payload, () => api("/api/messages", { method: "POST", body: payload }));
     store().addMessage(msg);
   } catch (e) {
     store().patchMessageByClientId(conversationId, clientId, { status: "failed", error: e.message, retry: payload });
@@ -130,7 +146,9 @@ export function cancelUpload(msg) {
 
 export async function editMessage(msg, text) {
   try {
-    const updated = await emitAck("message:edit", { messageId: msg.id, text });
+    const updated = await viaSocketOrRest("message:edit", { messageId: msg.id, text }, () =>
+      api(`/api/messages/${msg.id}`, { method: "PATCH", body: { text } })
+    );
     store().updateMessage(updated);
   } catch (e) {
     toast.error(e.message);
@@ -139,7 +157,9 @@ export async function editMessage(msg, text) {
 
 export async function deleteMessage(msg, scope) {
   try {
-    await emitAck("message:delete", { messageId: msg.id, scope });
+    await viaSocketOrRest("message:delete", { messageId: msg.id, scope }, () =>
+      api(`/api/messages/${msg.id}?scope=${scope}`, { method: "DELETE" })
+    );
     store().deleteMessageLocal(msg.conversationId, msg.id, scope);
   } catch (e) {
     toast.error(e.message);
@@ -198,6 +218,8 @@ export function markRead(conversationId) {
   if (conv) store().patchConversation(conversationId, { unread: 0 });
   clearTimeout(readTimer);
   readTimer = setTimeout(() => {
-    getSocket().emit("message:read", { conversationId }, () => {});
+    const s = getSocket();
+    if (s.connected) s.emit("message:read", { conversationId }, () => {});
+    else api(`/api/messages/${conversationId}/read`, { method: "POST" }).catch(() => {});
   }, 250);
 }

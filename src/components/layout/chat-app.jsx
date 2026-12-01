@@ -12,7 +12,7 @@ import { InfoPanel, SearchPanel } from "@/components/chat/info-panels";
 import { CallOverlay } from "@/components/calls/call-overlay";
 import { Spinner } from "@/components/ui/form-controls";
 import { useChatStore } from "@/store/use-chat-store.hook";
-import { useSocketEvents } from "@/hooks/use-socket-events.hook";
+import { usePollingFallback, useSocketEvents } from "@/hooks/use-socket-events.hook";
 import { useTheme } from "@/hooks/use-utils.hook";
 import { api, setSessionLostHandler } from "@/lib/api-client.utility";
 import { disconnectSocket } from "@/lib/socket-client.utility";
@@ -39,6 +39,14 @@ function Welcome() {
 
 function ConnectionBanner() {
   const connection = useChatStore((s) => s.connection);
+  const polling = useChatStore((s) => s.polling);
+  if (polling && connection !== "offline") {
+    return (
+      <div className="flex items-center justify-center gap-2 bg-sky-600 px-4 py-1 text-xs font-medium text-white" role="status">
+        Live connection unavailable on this server — messages sync every few seconds. Typing indicators and calls need a WebSocket host.
+      </div>
+    );
+  }
   if (connection === "online" || connection === "connecting") return null;
   return (
     <div className={cn("flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-medium text-white", connection === "offline" ? "bg-red-600" : "bg-amber-500")} role="status">
@@ -58,6 +66,7 @@ export function ChatApp() {
   const [error, setError] = useState(null);
 
   useSocketEvents();
+  usePollingFallback();
   useTheme(me?.appearance?.theme);
 
   const logout = useCallback(async () => {

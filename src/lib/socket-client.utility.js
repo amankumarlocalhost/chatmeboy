@@ -22,9 +22,17 @@ export function getSocket() {
   });
 
   let authRetries = 0;
-  socket.on("connect", () => (authRetries = 0));
+  let transportFailures = 0;
+  socket.on("connect", () => {
+    authRetries = 0;
+    transportFailures = 0;
+    socket.io.reconnectionDelayMax(8000);
+  });
   socket.on("connect_error", async (err) => {
     const code = err?.data?.code;
+    // Host without WebSocket support (e.g. Vercel): back off so we don't spam it;
+    // the REST polling fallback keeps the app working meanwhile.
+    if (!code && ++transportFailures >= 3) socket.io.reconnectionDelayMax(60000);
     if (code === "UNAUTHORIZED" || /expired|Authentication/i.test(err.message)) {
       if (authRetries++ < 3 && (await refreshSession())) {
         setTimeout(() => socket.connect(), 300);

@@ -287,6 +287,21 @@ Tests use `mongodb-memory-server` (it downloads a MongoDB binary on first run), 
 
 ## Production deployment
 
+### Vercel (works, with limits)
+
+Vercel runs the app as serverless functions, which **cannot keep WebSocket connections open**, so `server.js` and Socket.IO don't run there. ChatWave detects this and switches to an HTTP fallback automatically:
+
+- Sending, editing, deleting and read receipts go through the REST API, using the same idempotent server code.
+- The chat list and the open conversation sync every ~3 s, so new messages arrive within a few seconds instead of instantly.
+- Delivered and read ticks and online/last seen still work; each sync counts as a heartbeat.
+- **Not available on Vercel:** typing indicators, instant push, and audio/video calls (they need WebSocket signaling).
+
+Set the same environment variables in *Vercel → Project → Settings → Environment Variables*: `MONGODB_URI`, `JWT_ACCESS_SECRET`, `ADMIN_JWT_SECRET`, `APP_URL=https://<your-app>.vercel.app` and the `CLOUDINARY_*` variables. In MongoDB Atlas, allow access from anywhere (`0.0.0.0/0`), because Vercel IPs change.
+
+For full real-time, deploy to a WebSocket-capable host instead. `render.yaml` is included: on Render, choose *New → Blueprint* and pick this repo.
+
+### Node server (full real-time)
+
 Socket.IO needs a **persistent Node.js process**. Standard serverless hosting (Vercel functions, Netlify functions, Lambda) **cannot** hold WebSocket connections, so don't deploy `server.js` there. Use a VPS, Railway, Render, Fly.io, DigitalOcean App Platform or a container platform.
 
 ```bash

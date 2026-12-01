@@ -214,3 +214,49 @@ export function useSocketEvents() {
     };
   }, []);
 }
+
+/**
+ * Fallback for hosts without WebSocket support (e.g. Vercel serverless): while
+ * the socket is down, refresh the chat list and the open conversation over
+ * REST every few seconds. Stops automatically once the socket connects.
+ */
+export function usePollingFallback(intervalMs = 3000) {
+  useEffect(() => {
+    let busy = false;
+    let failedSince = Date.now();
+    const tick = async () => {
+      const socket = getSocket();
+      if (socket.connected) {
+        failedSince = null;
+        if (st().polling) st().setPolling(false);
+        return;
+      }
+      failedSince ??= Date.now();
+      // Give the socket a few seconds to connect before falling back.
+      if (busy || Date.now() - failedSince < 4000 || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        if (!st().polling) st().setPolling(true);
+        const prev = st().conversations;
+        const list = await api("/api/chats");
+        st().setConversations(list);
+        const me = st().me;
+        const activeId = st().activeId;
+        // Sound for new messages in other (unmuted) chats.
+        const gotNew = list.some((c) => c.id !== activeId && !c.muted && c.unread > (prev[c.id]?.unread || 0));
+        if (gotNew && me?.notifications?.sounds) playMessageSound();
+        if (activeId && st().messages[activeId]?.loaded) {
+          const page = await api(`/api/messages/${activeId}?limit=30`);
+          for (const m of page.messages) st().addMessage(m);
+          if ((list.find((c) => c.id === activeId)?.unread || 0) > 0 && isVisible()) markRead(activeId);
+        }
+      } catch {
+        /* keep trying on the next tick */
+      } finally {
+        busy = false;
+      }
+    };
+    const iv = setInterval(tick, intervalMs);
+    return () => clearInterval(iv);
+  }, [intervalMs]);
+}

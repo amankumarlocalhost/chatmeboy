@@ -28,6 +28,7 @@ export const useChatStore = create((set, get) => ({
   replyTo: {}, // convId -> message
   editing: null,
   connection: "connecting", // connecting | online | reconnecting | offline
+  polling: false, // true when real-time is unavailable and we sync over REST
   leftPanel: null, // new-chat | new-group | profile | settings | status | calls | starred | contacts | notifications
   rightPanel: null, // info | search
   chatFilter: "all", // all | unread | groups | archived
@@ -192,6 +193,7 @@ export const useChatStore = create((set, get) => ({
   setReplyTo: (convId, msg) => set((s) => ({ replyTo: { ...s.replyTo, [convId]: msg }, editing: null })),
   setEditing: (msg) => set({ editing: msg }),
   setConnection: (connection) => set({ connection }),
+  setPolling: (polling) => set({ polling }),
   openLeft: (leftPanel) => set({ leftPanel }),
   openRight: (rightPanel) => set({ rightPanel }),
   setChatFilter: (chatFilter) => set({ chatFilter }),

@@ -57,7 +57,9 @@ export function toUserDTO(u, rel) {
     username: u.username,
     avatarUrl: canSee(u.privacy?.profilePhoto, id, rel) ? u.avatar?.url || null : null,
     about: canSee(u.privacy?.about, id, rel) ? u.about ?? null : null,
-    isOnline: showPresence ? !!u.isOnline : null,
+    // Socket hosts set isOnline directly; on serverless hosts (no WebSocket) a client
+    // that synced in the last 15 s counts as online (its sync acts as a heartbeat).
+    isOnline: showPresence ? !!u.isOnline || (!!u.lastSeen && Date.now() - new Date(u.lastSeen).getTime() < 15_000) : null,
     lastSeen: showPresence && u.lastSeen ? new Date(u.lastSeen).toISOString() : null,
     verifiedBadge: !!u.verifiedBadge,
     // Phone numbers are only revealed when the owner saved the viewer as a contact.

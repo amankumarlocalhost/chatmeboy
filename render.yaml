@@ -1,0 +1,33 @@
+# Render Blueprint — full real-time ChatWave (Socket.IO needs a persistent Node server).
+# Render dashboard → New → Blueprint → pick this repo. Then fill the "sync: false" values.
+services:
+  - type: web
+    name: chatwave
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_URL
+        sync: false # e.g. https://chatwave.onrender.com
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: ADMIN_JWT_SECRET
+        generateValue: true
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_FOLDER
+        value: chatwave
+      - key: OTP_PROVIDER
+        value: none
