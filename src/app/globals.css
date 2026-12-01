@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* Class-based dark mode (theme chosen in Settings: light / dark / system). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-brand-50: #e7fcf5;
+  --color-brand-100: #c4f5e4;
+  --color-brand-200: #8deccb;
+  --color-brand-300: #4fdcae;
+  --color-brand-400: #1fc794;
+  --color-brand-500: #00a884;
+  --color-brand-600: #008f72;
+  --color-brand-700: #00735d;
+  --color-brand-800: #035c4b;
+  --color-brand-900: #054a3e;
+
+  /* Message bubbles */
+  --color-bubble-out: #d9fdd3;
+  --color-bubble-out-dark: #005c4b;
+  --color-bubble-in-dark: #202c33;
+
+  /* Dark surfaces */
+  --color-ink-950: #0b141a;
+  --color-ink-900: #111b21;
+  --color-ink-850: #182229;
+  --color-ink-800: #202c33;
+  --color-ink-700: #2a3942;
+  --color-ink-600: #374248;
+  --color-ink-400: #8696a0;
+  --color-ink-200: #d1d7db;
+
+  --animate-pop: pop 160ms ease-out;
+  --animate-fade: fade 180ms ease-out;
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+}
+
+/* Unavoidable browser-level styling only. */
+html,
+body {
+  height: 100%;
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+:root {
+  color-scheme: light;
+}
+:root.dark {
+  color-scheme: dark;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.2) transparent;
+}
+.dark * {
+  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+}
